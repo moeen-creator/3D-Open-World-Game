@@ -10,8 +10,6 @@ import android.view.*;
 import android.widget.*;
 import android.content.res.ColorStateList;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.graphics.Insets;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(3, 8, 27);
@@ -70,7 +68,7 @@ public class MainActivity extends Activity {
         root.addView(content, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             content.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
