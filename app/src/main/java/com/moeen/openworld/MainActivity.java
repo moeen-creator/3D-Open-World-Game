@@ -306,52 +306,91 @@ public class MainActivity extends Activity {
             .show();
     }
 
+
     private void showGameplay() {
         base(4);
-        root.addView(new Scene(this, 4), 0, new FrameLayout.LayoutParams(-1,-1));
-        // Top HUD: mini-map and health.
+        root.addView(new Scene(this, 4), 0,
+                new FrameLayout.LayoutParams(-1, -1));
+
         LinearLayout top = row();
-        TextView mini = text("N\n◉",17,Color.WHITE,true);
-        mini.setBackground(shape(0xdd06305a,CYAN,100));
-        top.addView(mini,new LinearLayout.LayoutParams(dp(76),dp(76)));
-        View spacer = new View(this); top.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
-        TextView health = text("♥  ━━━━━━━━━  100%",16,Color.WHITE,true);
-        health.setBackground(shape(0xcc071c43,CYAN,18)); health.setPadding(dp(12),dp(10),dp(12),dp(10));
+        TextView mini = text("N\n▲", 17, Color.WHITE, true);
+        mini.setBackground(shape(0xdd082b56, 0xff49c6ff, 100));
+        mini.setElevation(dp(8));
+        top.addView(mini, new LinearLayout.LayoutParams(dp(104), dp(104)));
+
+        View spacer = new View(this);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+
+        TextView health = text("♥  ▰▰▰▰▰", 17, Color.WHITE, true);
+        health.setBackground(shape(0xdd071b43, 0xff238cff, 20));
+        health.setPadding(dp(12), dp(10), dp(12), dp(10));
         top.addView(health);
-        TextView pause = text("Ⅱ",25,Color.WHITE,true);
-        pause.setBackground(shape(0xdd06244c,CYAN,40));
+
+        TextView pause = text("Ⅱ", 25, Color.WHITE, true);
+        pause.setBackground(shape(0xdd06244c, 0xff49c6ff, 100));
         pause.setOnClickListener(v -> showPause());
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(54),dp(54)); pp.leftMargin=dp(12);
-        top.addView(pause,pp);
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1,dp(85),Gravity.TOP);
-        tp.setMargins(dp(16),dp(10),dp(16),0); content.addView(top,tp);
-        // Bottom-left virtual joystick.
-        TextView joystick = text("✥",38,CYAN,true);
-        joystick.setBackground(shape(0x88051d49,0xff48bfff,100));
-        FrameLayout.LayoutParams jp = new FrameLayout.LayoutParams(dp(118),dp(118),Gravity.BOTTOM|Gravity.LEFT);
-        jp.setMargins(dp(22),0,0,dp(20)); content.addView(joystick,jp);
-        // Right action controls.
-        LinearLayout actions = new LinearLayout(this); actions.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams pp =
+                new LinearLayout.LayoutParams(dp(54), dp(54));
+        pp.leftMargin = dp(10);
+        top.addView(pause, pp);
+
+        FrameLayout.LayoutParams tp =
+                new FrameLayout.LayoutParams(-1, dp(112), Gravity.TOP);
+        tp.setMargins(dp(15), dp(12), dp(15), 0);
+        content.addView(top, tp);
+
+        FrameLayout joystick = new FrameLayout(this);
+        joystick.setBackground(shape(0x99051d49, 0xff49bfff, 100));
+        joystick.setElevation(dp(7));
+
+        TextView up = text("⌃", 19, 0xffb8dcff, true);
+        joystick.addView(up, new FrameLayout.LayoutParams(-1, dp(30), Gravity.TOP));
+        TextView left = text("‹", 23, 0xffb8dcff, true);
+        joystick.addView(left, new FrameLayout.LayoutParams(dp(35), -1, Gravity.LEFT));
+        TextView right = text("›", 23, 0xffb8dcff, true);
+        joystick.addView(right, new FrameLayout.LayoutParams(dp(35), -1, Gravity.RIGHT));
+        TextView down = text("⌄", 19, 0xffb8dcff, true);
+        joystick.addView(down, new FrameLayout.LayoutParams(-1, dp(30), Gravity.BOTTOM));
+
+        TextView stick = text("", 20, Color.WHITE, true);
+        stick.setBackground(shape(0xff0878e8, CYAN, 100));
+        stick.setElevation(dp(5));
+        joystick.addView(stick, new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER));
+
+        FrameLayout.LayoutParams jp =
+                new FrameLayout.LayoutParams(dp(150), dp(150),
+                        Gravity.BOTTOM | Gravity.LEFT);
+        jp.setMargins(dp(22), 0, 0, dp(24));
+        content.addView(joystick, jp);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.VERTICAL);
         actions.setGravity(Gravity.CENTER);
-        actions.addView(actionCircle("➤","RUN"));
-        actions.addView(actionCircle("✊","HIT"));
-        actions.addView(actionCircle("◎","AIM"));
-        FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(dp(82),-2,Gravity.RIGHT|Gravity.BOTTOM);
-        ap.setMargins(0,0,dp(20),dp(12)); content.addView(actions,ap);
-        TextView hint = text("GAMEPLAY HUD PREVIEW  •  CONTROLS WILL BE ACTIVATED LATER",11,Color.WHITE,true);
-        hint.setBackground(shape(0xaa061b46,CYAN,14));
-        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2,dp(34),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        hp.bottomMargin=dp(12); content.addView(hint,hp);
+        actions.addView(actionCircle("🏃", "RUN"));
+        actions.addView(actionCircle("↟", "JUMP"));
+        actions.addView(actionCircle("✊", "PUNCH"));
+        actions.addView(actionCircle("⊕", "AIM"));
+
+        FrameLayout.LayoutParams ap =
+                new FrameLayout.LayoutParams(dp(76), -2,
+                        Gravity.RIGHT | Gravity.BOTTOM);
+        ap.setMargins(0, 0, dp(19), dp(20));
+        content.addView(actions, ap);
     }
-    private View actionCircle(String glyph,String label) {
-        LinearLayout b = column();
-        TextView t = text(glyph,25,Color.WHITE,true);
-        t.setBackground(shape(0xdd06336c,CYAN,40));
-        b.addView(t,new LinearLayout.LayoutParams(dp(58),dp(58)));
-        b.addView(text(label,10,Color.WHITE,true));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2); p.bottomMargin=dp(5);
-        b.setLayoutParams(p); return b;
+
+
+    private View actionCircle(String glyph, String label) {
+        TextView button = text(glyph, 31, Color.WHITE, true);
+        button.setContentDescription(label);
+        button.setBackground(shape(0xdd062c5b, 0xff49c6ff, 100));
+        button.setElevation(dp(9));
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(dp(68), dp(68));
+        params.bottomMargin = dp(9);
+        button.setLayoutParams(params);
+        return button;
     }
+
     private void showPause() {
         new android.app.AlertDialog.Builder(this).setTitle("GAME PAUSED")
             .setItems(new String[]{"Resume","Settings","Back to Home"},(d,w)->{
