@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
     private boolean audioOn = true;
     private String graphics = "High";
     private int loading = 0;
+    private int settingsReturnScreen = 2;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -95,112 +96,128 @@ public class MainActivity extends Activity {
         TextView sub = text(b, 17, CYAN, true);
         box.addView(sub);
     }
-    private void showLoading() {
-        base(0);
-        Scene scene = new Scene(this, 0);
-        root.addView(scene, 0, new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout content = column();
-        title(content, "3D OPEN WORLD", "ADVENTURE");
-        addSpace(content, 26);
-        TextView spinner = text("◉", 58, CYAN, true);
-        content.addView(spinner);
-        TextView status = text("LOADING GAME...", 17, Color.WHITE, true);
-        content.addView(status);
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100); bar.setProgress(0);
-        bar.setProgressTintList(ColorStateList.valueOf(CYAN));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff16365c));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(270), dp(9));
-        bp.topMargin = dp(12); content.addView(bar, bp);
-        TextView percent = text("0%", 19, Color.WHITE, true);
-        content.addView(percent);
-        center(content);
-        loading = 0;
-        final int[] tick = {0};
-        Runnable updater = new Runnable() {
-            @Override public void run() {
-                tick[0]++;
-                loading = Math.min(100, tick[0]);
-                bar.setProgress(loading);
-                percent.setText(loading + "%");
-                status.setText(loading < 100 ? "LOADING GAME RESOURCES..." : "WORLD READY");
-                if (loading < 100) handler.postDelayed(this, 150);
-                else handler.postDelayed(() -> showWelcome(), 250);
+
+    private void showArtwork(int which, String asset) {
+        base(which);
+        ImageView art = new ImageView(this);
+        art.setScaleType(ImageView.ScaleType.FIT_XY);
+        try (java.io.InputStream in = getAssets().open("ui/" + asset)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(in);
+            if (bitmap == null) throw new java.io.IOException("Image decode failed");
+            art.setImageBitmap(bitmap);
+        } catch (Exception e) {
+            content.setBackgroundColor(BG);
+            Toast.makeText(this, "Could not load " + asset, Toast.LENGTH_LONG).show();
+        }
+        content.addView(art, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void hotspot(float left, float top, float right, float bottom, Runnable action) {
+        View touch = new View(this);
+        touch.setBackgroundColor(Color.TRANSPARENT);
+        touch.setClickable(true);
+        touch.setOnClickListener(v -> action.run());
+        content.addView(touch);
+        touch.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                v.setAlpha(0.75f);
+                return true;
             }
-        };
-        handler.postDelayed(updater, 150);
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                v.setAlpha(1f);
+                if (event.getX() >= 0 && event.getY() >= 0
+                        && event.getX() <= v.getWidth() && event.getY() <= v.getHeight()) {
+                    action.run();
+                }
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.setAlpha(1f);
+                return true;
+            }
+            return true;
+        });
+        content.post(() -> {
+            int w = content.getWidth();
+            int h = content.getHeight();
+            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(
+                Math.max(1, (int)(w * (right - left))),
+                Math.max(1, (int)(h * (bottom - top)))
+            );
+            p.leftMargin = (int)(w * left);
+            p.topMargin = (int)(h * top);
+            touch.setLayoutParams(p);
+        });
     }
+
+    private void showLoading() {
+        handler.removeCallbacksAndMessages(null);
+        showArtwork(0, "loading.jpg");
+        handler.postDelayed(this::showWelcome, 1800);
+    }
+
     private void showWelcome() {
-        base(1);
-        root.addView(new Scene(this, 1), 0, new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout c = column();
-        title(c, "3D OPEN WORLD", "ADVENTURE");
-        addSpace(c, 12);
-        c.addView(text("WELCOME TO", 21, Color.WHITE, true));
-        c.addView(text("OUR 3D WORLD", 30, CYAN, true));
-        c.addView(text("Explore  •  Survive  •  Enjoy", 17, Color.WHITE, false));
-        addSpace(c, 28);
-        TextView go = button("LET'S GO   ❯", PURPLE, this::showHome);
-        c.addView(go, new LinearLayout.LayoutParams(dp(245), -2));
-        addSpace(c, 18);
-        c.addView(text("●   ○   ○", 17, CYAN, true));
-        center(c);
+        showArtwork(1, "welcome.jpg");
+        hotspot(0.16f, 0.64f, 0.87f, 0.86f, this::showHome);
     }
+
     private void showHome() {
-        base(2);
-        root.addView(new Scene(this, 2), 0, new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout c = column();
-        title(c, "3D OPEN WORLD", "ADVENTURE");
-        addSpace(c, 22);
-        TextView start = button("▶   START", 0xff007bdc, this::showGameplay);
-        c.addView(start, new LinearLayout.LayoutParams(dp(270), -2));
-        addSpace(c, 15);
-        TextView settings = button("⚙   SETTINGS", PANEL, this::showSettings);
-        c.addView(settings, new LinearLayout.LayoutParams(dp(220), -2));
-        FrameLayout.LayoutParams gear = new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.TOP|Gravity.END);
-        gear.setMargins(0,dp(14),dp(18),0);
-        TextView g = text("⚙",27,Color.WHITE,true); g.setBackground(shape(0xcc061b48,CYAN,30));
-        g.setOnClickListener(v -> showSettings()); content.addView(g,gear);
-        center(c);
+        showArtwork(2, "home.jpg");
+        hotspot(0.02f, 0.02f, 0.15f, 0.17f, () -> {
+            settingsReturnScreen = 2;
+            showSettings();
+        });
+        hotspot(0.85f, 0.02f, 0.99f, 0.17f, this::showGameplay);
+        hotspot(0.49f, 0.54f, 0.98f, 0.79f, this::showGameplay);
+        hotspot(0.57f, 0.79f, 0.92f, 0.98f, () -> {
+            settingsReturnScreen = 2;
+            showSettings();
+        });
     }
+
     private void showSettings() {
-        base(3);
-        root.addView(new Scene(this, 3), 0, new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout c = column();
-        LinearLayout header = row();
-        TextView back = text("‹",42,Color.WHITE,true);
-        back.setOnClickListener(v -> showHome());
-        header.addView(back,new LinearLayout.LayoutParams(dp(55),dp(55)));
-        TextView heading = text("SETTINGS",26,Color.WHITE,true);
-        header.addView(heading,new LinearLayout.LayoutParams(0,dp(55),1));
-        c.addView(header);
-        addSpace(c,18);
-        settingRow(c,"◖))","Audio",audioOn?"ON":"OFF",() -> { audioOn=!audioOn; showSettings(); });
-        settingRow(c,"▣","Graphics",graphics,() -> { graphics=graphics.equals("High")?"Ultra":"High"; showSettings(); });
-        settingRow(c,"🎮","Controls","Touch",() -> showControlInfo());
-        settingRow(c,"◎","Language","English",() -> {});
-        addSpace(c,20);
-        TextView home = button("⌂   BACK TO HOME",0xff073a76,this::showHome);
-        c.addView(home,new LinearLayout.LayoutParams(dp(250),-2));
-        center(c);
+        showArtwork(3, "settings.jpg");
+
+        hotspot(0.00f, 0.02f, 0.10f, 0.18f, () -> {
+            if (settingsReturnScreen == 4) showGameplay();
+            else showHome();
+        });
+
+        hotspot(0.02f, 0.18f, 0.58f, 0.34f, () -> {
+            audioOn = !audioOn;
+            Toast.makeText(this, "Audio " + (audioOn ? "ON" : "OFF"),
+                Toast.LENGTH_SHORT).show();
+        });
+
+        hotspot(0.02f, 0.34f, 0.58f, 0.49f, () -> {
+            graphics = graphics.equals("High") ? "Ultra" : "High";
+            Toast.makeText(this, "Graphics: " + graphics,
+                Toast.LENGTH_SHORT).show();
+        });
+
+        hotspot(0.02f, 0.49f, 0.58f, 0.65f, this::showControlInfo);
+
+        hotspot(0.02f, 0.65f, 0.58f, 0.81f, () -> {
+            final String[] languages = {"English", "Urdu"};
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Select Language")
+                .setItems(languages, (dialog, which) ->
+                    Toast.makeText(this, languages[which] + " selected",
+                        Toast.LENGTH_SHORT).show())
+                .show();
+        });
+
+        hotspot(0.02f, 0.81f, 0.58f, 0.97f, this::showHome);
     }
-    private void settingRow(LinearLayout parent, String icon, String label, String value, Runnable click) {
-        LinearLayout r = row();
-        r.setPadding(dp(14),dp(10),dp(14),dp(10));
-        r.setBackground(shape(0xee061b46,BLUE,17));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,dp(62));
-        p.setMargins(0,dp(5),0,dp(5));
-        TextView i = text(icon,25,CYAN,true); r.addView(i,new LinearLayout.LayoutParams(dp(44),-1));
-        TextView name = text(label,17,Color.WHITE,true); name.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-        r.addView(name,new LinearLayout.LayoutParams(0,-1,1));
-        TextView val = text(value+"  ›",16,CYAN,true); r.addView(val);
-        r.setOnClickListener(v -> click.run()); parent.addView(r,p);
-    }
+
     private void showControlInfo() {
-        new android.app.AlertDialog.Builder(this).setTitle("Controls")
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Controls")
             .setMessage("Touch controls are shown in the gameplay HUD. Game actions will be connected later.")
-            .setPositiveButton("OK", (d,w)->{}).show();
+            .setPositiveButton("OK", (d, w) -> {})
+            .show();
     }
+
     private void showGameplay() {
         base(4);
         root.addView(new Scene(this, 4), 0, new FrameLayout.LayoutParams(-1,-1));
@@ -250,7 +267,7 @@ public class MainActivity extends Activity {
     private void showPause() {
         new android.app.AlertDialog.Builder(this).setTitle("GAME PAUSED")
             .setItems(new String[]{"Resume","Settings","Back to Home"},(d,w)->{
-                if(w==1) showSettings(); else if(w==2) showHome();
+                if(w==1) { settingsReturnScreen = 4; showSettings(); } else if(w==2) showHome();
             }).show();
     }
     private void addSpace(LinearLayout l,int h) {
