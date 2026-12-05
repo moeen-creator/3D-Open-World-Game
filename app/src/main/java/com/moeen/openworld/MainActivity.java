@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
             content.setBackgroundColor(BG);
             Toast.makeText(this, "Could not load " + asset, Toast.LENGTH_LONG).show();
         }
-        content.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(art, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void hotspot(float left, float top, float right, float bottom, Runnable action) {
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
         touch.setBackgroundColor(Color.TRANSPARENT);
         touch.setClickable(true);
         touch.setOnClickListener(v -> action.run());
-        content.addView(touch);
+        root.addView(touch);
         touch.setOnTouchListener((v, event) -> {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
                 v.setAlpha(0.75f);
@@ -137,9 +137,9 @@ public class MainActivity extends Activity {
             }
             return true;
         });
-        content.post(() -> {
-            int w = content.getWidth();
-            int h = content.getHeight();
+        root.post(() -> {
+            int w = root.getWidth();
+            int h = root.getHeight();
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(
                 Math.max(1, (int)(w * (right - left))),
                 Math.max(1, (int)(h * (bottom - top)))
