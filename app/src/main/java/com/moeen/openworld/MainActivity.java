@@ -241,17 +241,11 @@ public class MainActivity extends Activity {
             if (value[0] < 100) {
                 handler.postDelayed(updater[0], 30);
             } else {
-                handler.postDelayed(this::showWelcome, 400);
+                handler.postDelayed(this::showHome, 400);
             }
         };
 
         handler.post(updater[0]);
-    }
-
-    private void showWelcome() {
-        showArtwork(1, "welcome.jpg");
-        applyArtworkEdgeToEdge();
-        hotspot(0.16f, 0.64f, 0.87f, 0.86f, this::showHome);
     }
 
     private void showHome() {
