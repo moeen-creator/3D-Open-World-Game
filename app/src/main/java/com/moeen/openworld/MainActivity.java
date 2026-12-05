@@ -307,89 +307,134 @@ public class MainActivity extends Activity {
     }
 
 
+
     private void showGameplay() {
         base(4);
         root.addView(new Scene(this, 4), 0,
                 new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout top = row();
-        TextView mini = text("N\n▲", 17, Color.WHITE, true);
-        mini.setBackground(shape(0xdd082b56, 0xff49c6ff, 100));
-        mini.setElevation(dp(8));
-        top.addView(mini, new LinearLayout.LayoutParams(dp(104), dp(104)));
+        content.post(() -> {
+            float density = getResources().getDisplayMetrics().density;
+            int width = content.getWidth();
+            int height = content.getHeight();
+            int hd = (int)(height / density);
 
-        View spacer = new View(this);
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+            int mapSize = dp(Math.max(120, Math.min(190, hd * .26f)));
+            int joystickSize = dp(Math.max(170, Math.min(245, hd * .38f)));
+            int runSize = dp(Math.max(90, Math.min(116, hd * .16f)));
+            int jumpSize = dp(Math.max(86, Math.min(108, hd * .15f)));
+            int punchSize = dp(Math.max(100, Math.min(128, hd * .18f)));
+            int aimSize = dp(Math.max(86, Math.min(108, hd * .15f)));
 
-        TextView health = text("♥  ▰▰▰▰▰", 17, Color.WHITE, true);
-        health.setBackground(shape(0xdd071b43, 0xff238cff, 20));
-        health.setPadding(dp(12), dp(10), dp(12), dp(10));
-        top.addView(health);
+            // Large detailed circular mini-map.
+            MiniMap mini = new MiniMap();
+            FrameLayout.LayoutParams mp =
+                    new FrameLayout.LayoutParams(mapSize, mapSize,
+                            Gravity.TOP | Gravity.LEFT);
+            mp.setMargins(dp(16), dp(16), 0, 0);
+            content.addView(mini, mp);
 
-        TextView pause = text("Ⅱ", 25, Color.WHITE, true);
-        pause.setBackground(shape(0xdd06244c, 0xff49c6ff, 100));
-        pause.setOnClickListener(v -> showPause());
-        LinearLayout.LayoutParams pp =
-                new LinearLayout.LayoutParams(dp(54), dp(54));
-        pp.leftMargin = dp(10);
-        top.addView(pause, pp);
+            // Health and pause HUD.
+            LinearLayout top = row();
+            TextView health = text("♥  ▰▰▰▰▰", 17,
+                    Color.WHITE, true);
+            health.setBackground(shape(0xdd071b43, 0xff238cff, 24));
+            health.setPadding(dp(12), dp(10), dp(12), dp(10));
+            top.addView(health);
 
-        FrameLayout.LayoutParams tp =
-                new FrameLayout.LayoutParams(-1, dp(112), Gravity.TOP);
-        tp.setMargins(dp(15), dp(12), dp(15), 0);
-        content.addView(top, tp);
+            TextView pause = text("Ⅱ", 25, Color.WHITE, true);
+            pause.setBackground(shape(0xdd06244c, 0xff49c6ff, 100));
+            pause.setOnClickListener(v -> showPause());
+            LinearLayout.LayoutParams pp =
+                    new LinearLayout.LayoutParams(dp(54), dp(54));
+            pp.leftMargin = dp(10);
+            top.addView(pause, pp);
 
-        FrameLayout joystick = new FrameLayout(this);
-        joystick.setBackground(shape(0x99051d49, 0xff49bfff, 100));
-        joystick.setElevation(dp(7));
+            FrameLayout.LayoutParams tp =
+                    new FrameLayout.LayoutParams(-2, -2,
+                            Gravity.TOP | Gravity.RIGHT);
+            tp.setMargins(0, dp(16), dp(16), 0);
+            content.addView(top, tp);
 
-        TextView up = text("⌃", 19, 0xffb8dcff, true);
-        joystick.addView(up, new FrameLayout.LayoutParams(-1, dp(30), Gravity.TOP));
-        TextView left = text("‹", 23, 0xffb8dcff, true);
-        joystick.addView(left, new FrameLayout.LayoutParams(dp(35), -1, Gravity.LEFT));
-        TextView right = text("›", 23, 0xffb8dcff, true);
-        joystick.addView(right, new FrameLayout.LayoutParams(dp(35), -1, Gravity.RIGHT));
-        TextView down = text("⌄", 19, 0xffb8dcff, true);
-        joystick.addView(down, new FrameLayout.LayoutParams(-1, dp(30), Gravity.BOTTOM));
+            // Large left-side joystick.
+            FrameLayout joystick = new FrameLayout(this);
+            joystick.setBackground(shape(0x99051d49, 0xff49bfff, 100));
+            joystick.setElevation(dp(7));
 
-        TextView stick = text("", 20, Color.WHITE, true);
-        stick.setBackground(shape(0xff0878e8, CYAN, 100));
-        stick.setElevation(dp(5));
-        joystick.addView(stick, new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER));
+            TextView up = text("⌃", 21, 0xffb8dcff, true);
+            joystick.addView(up, new FrameLayout.LayoutParams(
+                    -1, dp(34), Gravity.TOP));
 
-        FrameLayout.LayoutParams jp =
-                new FrameLayout.LayoutParams(dp(150), dp(150),
-                        Gravity.BOTTOM | Gravity.LEFT);
-        jp.setMargins(dp(22), 0, 0, dp(24));
-        content.addView(joystick, jp);
+            TextView left = text("‹", 27, 0xffb8dcff, true);
+            joystick.addView(left, new FrameLayout.LayoutParams(
+                    dp(38), -1, Gravity.LEFT));
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.VERTICAL);
-        actions.setGravity(Gravity.CENTER);
-        actions.addView(actionCircle("🏃", "RUN"));
-        actions.addView(actionCircle("↟", "JUMP"));
-        actions.addView(actionCircle("✊", "PUNCH"));
-        actions.addView(actionCircle("⊕", "AIM"));
+            TextView right = text("›", 27, 0xffb8dcff, true);
+            joystick.addView(right, new FrameLayout.LayoutParams(
+                    dp(38), -1, Gravity.RIGHT));
 
-        FrameLayout.LayoutParams ap =
-                new FrameLayout.LayoutParams(dp(76), -2,
-                        Gravity.RIGHT | Gravity.BOTTOM);
-        ap.setMargins(0, 0, dp(19), dp(20));
-        content.addView(actions, ap);
+            TextView down = text("⌄", 21, 0xffb8dcff, true);
+            joystick.addView(down, new FrameLayout.LayoutParams(
+                    -1, dp(34), Gravity.BOTTOM));
+
+            TextView stick = text("", 20, Color.WHITE, true);
+            stick.setBackground(shape(0xff0878e8, CYAN, 100));
+            stick.setElevation(dp(5));
+            joystick.addView(stick, new FrameLayout.LayoutParams(
+                    dp(66), dp(66), Gravity.CENTER));
+
+            FrameLayout.LayoutParams jp =
+                    new FrameLayout.LayoutParams(joystickSize,
+                            joystickSize, Gravity.BOTTOM | Gravity.LEFT);
+            jp.setMargins(dp(18), 0, 0, dp(22));
+            content.addView(joystick, jp);
+
+            // Reference layout: RUN and JUMP on right;
+            // PUNCH and AIM along the lower-right area.
+            int runTop = (int)(height * .35f);
+            int jumpTop = (int)(height * .53f);
+
+            TextView run = (TextView) actionCircle("🏃", "RUN", runSize);
+            FrameLayout.LayoutParams rp =
+                    new FrameLayout.LayoutParams(runSize, runSize,
+                            Gravity.TOP | Gravity.RIGHT);
+            rp.setMargins(0, runTop, dp(18), 0);
+            content.addView(run, rp);
+
+            TextView jump = (TextView) actionCircle("🏃‍♂️", "JUMP", jumpSize);
+            FrameLayout.LayoutParams jmp =
+                    new FrameLayout.LayoutParams(jumpSize, jumpSize,
+                            Gravity.TOP | Gravity.RIGHT);
+            jmp.setMargins(0, jumpTop, dp(18), 0);
+            content.addView(jump, jmp);
+
+            TextView punch = (TextView) actionCircle("✊", "PUNCH", punchSize);
+            FrameLayout.LayoutParams fp =
+                    new FrameLayout.LayoutParams(punchSize, punchSize,
+                            Gravity.BOTTOM | Gravity.RIGHT);
+            fp.setMargins(0, 0, (int)(width * .15f), dp(22));
+            content.addView(punch, fp);
+
+            TextView aim = (TextView) actionCircle("⊕", "AIM", aimSize);
+            FrameLayout.LayoutParams aimP =
+                    new FrameLayout.LayoutParams(aimSize, aimSize,
+                            Gravity.BOTTOM | Gravity.RIGHT);
+            aimP.setMargins(0, 0, dp(16), dp(22));
+            content.addView(aim, aimP);
+        });
     }
 
 
-    private View actionCircle(String glyph, String label) {
-        TextView button = text(glyph, 31, Color.WHITE, true);
+
+
+    private View actionCircle(String glyph, String label, int diameter) {
+        TextView button = text(glyph, 32, Color.WHITE, true);
         button.setContentDescription(label);
         button.setBackground(shape(0xdd062c5b, 0xff49c6ff, 100));
         button.setElevation(dp(9));
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(dp(68), dp(68));
-        params.bottomMargin = dp(9);
-        button.setLayoutParams(params);
         return button;
     }
+
 
     private void showPause() {
         new android.app.AlertDialog.Builder(this).setTitle("GAME PAUSED")
@@ -399,6 +444,87 @@ public class MainActivity extends Activity {
     }
     private void addSpace(LinearLayout l,int h) {
         View v = new View(this); l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));
+    }
+
+
+    private class MiniMap extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        MiniMap() {
+            super(MainActivity.this);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            float cx = w / 2f, cy = h / 2f;
+            float radius = Math.min(w, h) * .46f;
+
+            int save = canvas.save();
+            Path clip = new Path();
+            clip.addCircle(cx, cy, radius, Path.Direction.CW);
+            canvas.clipPath(clip);
+
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, 0, w, h,
+                    0xff426b43, 0xff183f55, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+
+            // Terrain patches and water.
+            p.setColor(0xff66844c);
+            canvas.drawOval(w*.04f, h*.12f, w*.42f, h*.48f, p);
+            canvas.drawOval(w*.58f, h*.48f, w*.98f, h*.88f, p);
+            p.setColor(0xff287c9b);
+            Path water = new Path();
+            water.moveTo(w*.66f, 0);
+            water.cubicTo(w*.42f, h*.25f, w*.82f, h*.42f, w*.55f, h);
+            water.lineTo(w*.78f, h);
+            water.cubicTo(w*.98f, h*.55f, w*.55f, h*.3f, w, h*.12f);
+            water.close();
+            canvas.drawPath(water, p);
+
+            // Roads.
+            p.setColor(0xffd0c49b);
+            p.setStrokeWidth(w*.055f);
+            p.setStyle(Paint.Style.STROKE);
+            Path road = new Path();
+            road.moveTo(-w*.1f, h*.72f);
+            road.cubicTo(w*.25f, h*.48f, w*.55f, h*.7f, w*1.1f, h*.25f);
+            canvas.drawPath(road, p);
+
+            p.setColor(0xffe8e1bd);
+            p.setStrokeWidth(w*.012f);
+            canvas.drawPath(road, p);
+            p.setStyle(Paint.Style.FILL);
+
+            // Player direction marker.
+            Path arrow = new Path();
+            arrow.moveTo(cx, cy-radius*.35f);
+            arrow.lineTo(cx-radius*.14f, cy+radius*.18f);
+            arrow.lineTo(cx, cy+radius*.08f);
+            arrow.lineTo(cx+radius*.14f, cy+radius*.18f);
+            arrow.close();
+            p.setColor(0xff00e5ff);
+            p.setShadowLayer(dp(5), 0, 0, 0xff00dfff);
+            canvas.drawPath(arrow, p);
+            p.clearShadowLayer();
+
+            canvas.restoreToCount(save);
+
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(2));
+            p.setColor(0xff49c6ff);
+            canvas.drawCircle(cx, cy, radius, p);
+            p.setStyle(Paint.Style.FILL);
+
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(dp(13));
+            p.setColor(Color.WHITE);
+            canvas.drawText("N", cx, dp(17), p);
+        }
     }
 
     // Stylized landscape backdrop placeholder; actual 3D map/buildings are intentionally deferred.
@@ -440,9 +566,6 @@ public class MainActivity extends Activity {
             // Light streaks.
             p.setColor(0x5527cfff); p.setStrokeWidth(px(2));
             for(int i=0;i<7;i++) c.drawLine(w*.08f,h*(.72f+i*.025f),w*.92f,h*(.72f+i*.025f),p);
-            // Decorative glow ring.
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(px(2)); p.setColor(0x9935dfff);
-            c.drawCircle(w*.5f,h*.56f,Math.min(w,h)*.19f,p); p.setStyle(Paint.Style.FILL);
             // Dark overlay for text legibility.
             if(type==1 || type==3) {
                 p.setColor(0x66020a20); c.drawRect(0,0,w,h,p);
