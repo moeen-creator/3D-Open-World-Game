@@ -150,19 +150,86 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void applyArtworkEdgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setNavigationBarContrastEnforced(false);
+            getWindow().setStatusBarContrastEnforced(false);
+        }
+
+        root.setFitsSystemWindows(false);
+        root.setClipToPadding(false);
+        root.setClipChildren(false);
+    }
+
     private void showLoading() {
         handler.removeCallbacksAndMessages(null);
+
         showArtwork(0, "loading.jpg");
-        handler.postDelayed(this::showWelcome, 1800);
+
+        LinearLayout panel = column();
+        panel.setPadding(dp(18), dp(12), dp(18), dp(12));
+        panel.setBackground(shape(0xdd061b46, CYAN, 18));
+        panel.setElevation(dp(12));
+
+        TextView heading = text(
+                "LOADING WORLD...", 15, Color.WHITE, true);
+        panel.addView(heading);
+
+        ProgressBar bar = new ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        bar.setProgressTintList(ColorStateList.valueOf(CYAN));
+        bar.setProgressBackgroundTintList(
+                ColorStateList.valueOf(0xff16365c));
+
+        LinearLayout.LayoutParams bp =
+                new LinearLayout.LayoutParams(-1, dp(9));
+        bp.topMargin = dp(12);
+        bp.bottomMargin = dp(8);
+        panel.addView(bar, bp);
+
+        TextView percent = text("0%", 20, Color.WHITE, true);
+        panel.addView(percent);
+
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
+                dp(280), -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        pp.bottomMargin = dp(65);
+        root.addView(panel, pp);
+
+        final int[] value = {0};
+        final Runnable[] updater = new Runnable[1];
+
+        updater[0] = () -> {
+            value[0] = Math.min(100, value[0] + 1);
+
+            bar.setProgress(value[0]);
+            percent.setText(value[0] + "%");
+
+            if (value[0] < 100) {
+                handler.postDelayed(updater[0], 30);
+            } else {
+                handler.postDelayed(this::showWelcome, 40);
+            }
+        };
+
+        handler.post(updater[0]);
     }
 
     private void showWelcome() {
         showArtwork(1, "welcome.jpg");
+        applyArtworkEdgeToEdge();
         hotspot(0.16f, 0.64f, 0.87f, 0.86f, this::showHome);
     }
 
     private void showHome() {
         showArtwork(2, "home.jpg");
+        applyArtworkEdgeToEdge();
         hotspot(0.02f, 0.02f, 0.15f, 0.17f, () -> {
             settingsReturnScreen = 2;
             showSettings();
